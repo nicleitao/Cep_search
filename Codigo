@@ -1,0 +1,115 @@
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+
+import java.io.FileWriter;
+import java.io.IOException;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+
+public class BuscadorCep {
+
+    private String rua;
+    private int numero;
+    private String bairroAtual;
+
+    public BuscadorCep(String nome, int numero, String bairroAtual){
+        this.rua = rua;
+        this.numero = numero;
+        this.bairroAtual = bairroAtual;
+    }
+
+
+    public BuscadorCep(BuscadorAPI a){
+        this.rua = a.logradouro();
+        this.numero = a.ddd();
+        this.bairroAtual = a.bairro();
+    }
+
+    public BuscadorCep() {
+    }
+
+    public String getRua() {
+        return rua;
+    }
+
+    public int getNumero() {
+        return numero;
+    }
+
+
+    public BuscadorCep buscarEndereco(String busca) throws IOException, InterruptedException{
+        String endereco = "https://viacep.com.br/ws/" + busca + "/json/";
+
+        HttpClient client = HttpClient.newHttpClient();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(endereco))
+                .build();
+        HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
+
+
+        String json = response.body();
+
+        Gson gson = new Gson();
+
+        BuscadorAPI buscadorDaAPI = gson.fromJson(json,BuscadorAPI.class);
+
+        BuscadorCep buscadorPrincipal = new BuscadorCep(buscadorDaAPI);
+
+
+        return buscadorPrincipal;
+    }
+
+
+    public void escritor(String busca, BuscadorCep a) throws IOException {
+
+        Gson gson = new GsonBuilder().setPrettyPrinting().create();
+
+        FileWriter escreve = new FileWriter(busca + ".json");
+
+        String obj = gson.toJson(a);
+
+        escreve.write(obj);
+        escreve.close();
+
+    }
+
+    @Override
+    public String toString(){
+        return "Rua: " + rua + " - " + "DDD: " + numero + " - " + "Bairro atual: " + bairroAtual;
+    }
+
+}
+
+
+
+public record BuscadorAPI(String logradouro, int ddd, String bairro) {
+}
+
+
+
+
+import java.io.IOException;
+import java.util.Scanner;
+
+public class Main {
+    public static void main(String[] args) throws IOException, InterruptedException {
+
+        Scanner sc = new Scanner(System.in);
+
+        System.out.println("Qual seu cep?");
+        String busca = sc.nextLine();
+
+        BuscadorCep buscar = new BuscadorCep();
+
+        System.out.println(buscar.buscarEndereco(busca));
+
+        buscar.escritor(busca,buscar.buscarEndereco(busca));
+
+
+
+
+
+    }
+}
